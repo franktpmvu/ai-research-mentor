@@ -18,6 +18,7 @@
 - **混合**：全文和向量各取前 50 段，用 RRF（k=60）合併；`match` 欄標示來自 fulltext、vector 或兩者。
 - **更新**：`update.py` 的「⑥b 向量」步驟，在索引之後執行，只算缺的文件。連不到 Ollama 或沒 pull 模型時印出警告並略過，不讓整個更新失敗。`--no-vector` 可以跳過；`--minutes` 時間到會先停，下次接著算。
 - **MCP**：`semantic_search`（見 R06），不改 `search` 的行為。
+- **顯示卡記憶體（卸載）**：每次 embed 請求帶 `keep_alive`（`config.json` 的 `embed_keep_alive`，預設 `"5m"`；負數＝永久保留，不接受，退回 `"5m"`）。程序結束時（跑完、Ctrl+C、例外、MCP client 關閉）用 `atexit` 對本程序用過的模型送卸載請求（`/api/generate` 空 prompt＋`keep_alive: 0`，失敗再試 `/api/embed`）；Windows 另用 `SetConsoleCtrlHandler` 接「按 ✕ 關視窗／登出／關機」。`taskkill /F`、當機時無法卸載，靠 `keep_alive` 到期。從 `maintain.bat` 按 Ctrl+C 時，同一視窗裡的 `update.py` 也會收到，照樣卸載。
 
 ## 怎麼做
 ### 換模型或新增模型
@@ -36,9 +37,10 @@
 - `semantic_search` 的每筆結果都能用 `get_paragraphs` 讀回原文。
 - 新增文件後跑 update.py，只會對新文件算向量。
 - 連不到 Ollama 時，update.py 照常完成，MCP 工具回清楚的錯誤訊息。
+- 程序正常結束或按 Ctrl+C 後，`ollama ps` 看不到本程序用過的模型；Ollama 沒開時結束不會卡住。
 
 ## 存放位置
 - 程式：`src/paper_kb/encoders/vector.py`
 - 向量：`data/derived/vectors/`
-- 設定：`config.json` 的 `embed_models`
+- 設定：`config.json` 的 `embed_models`、`embed_keep_alive`
 - 比較結果：`eval/results/`

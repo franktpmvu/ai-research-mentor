@@ -9,11 +9,17 @@
 
 Ollama 位址：環境變數 OLLAMA_HOST（預設 http://localhost:11434）。
 用哪些模型：config.json 的 "embed_models"（預設 ["qwen3-embedding:0.6b"]）。
+顯示卡記憶體：每次請求帶 keep_alive（config.json 的 "embed_keep_alive"，預設 "5m"），閒置超過就由 Ollama 卸載；
+本程序正常結束時（跑完、Ctrl+C、例外、MCP client 關閉）會再主動叫 Ollama 卸載用過的模型；
+Windows 上直接按 ✕ 關命令列視窗也會卸載（系統給約 5 秒）。
+被強制結束（taskkill /F、當機）時來不及卸載，就靠 keep_alive 到期。
 """
 import os
 import re
 import json
+import sys
 import time
+import atexit
 import urllib.request
 
 import numpy as np
@@ -34,13 +40,74 @@ def ollama_url():
     return h if h.startswith('http') else 'http://' + h
 
 
-def models_from_config():
-    cfg = os.path.join(ROOT, 'config.json')
+def _config():
     try:
-        m = json.load(open(cfg, encoding='utf-8')).get('embed_models')
+        return json.load(open(os.path.join(ROOT, 'config.json'), encoding='utf-8'))
     except Exception:
-        m = None
-    return m or ['qwen3-embedding:0.6b']
+        return {}
+
+
+def models_from_config():
+    return _config().get('embed_models') or ['qwen3-embedding:0.6b']
+
+
+def keep_alive():
+    """模型在 Ollama 裡閒置多久後卸載（Ollama 的 keep_alive 格式，例如 "5m"、"30s"、0）。
+    不接受負數（永久保留）：被強制結束時會一直佔著顯示卡記憶體。"""
+    v = _config().get('embed_keep_alive', '5m')
+    if isinstance(v, (int, float)) and v < 0 or str(v).strip().startswith('-'):
+        return '5m'
+    return v
+
+
+# ---------- 結束時卸載 ----------
+_USED = set()   # 本程序叫 Ollama 載入過的模型
+
+
+def unload(model, timeout=3):
+    """叫 Ollama 立刻卸載模型：空請求＋keep_alive=0。先用文件寫明的 /api/generate（ollama stop 也是這樣），
+    失敗再試 /api/embed。全部失敗就算了，不影響結束。"""
+    for path, body in (('/api/generate', {'model': model, 'prompt': '', 'keep_alive': 0, 'stream': False}),
+                       ('/api/embed', {'model': model, 'input': [], 'keep_alive': 0})):
+        req = urllib.request.Request(ollama_url() + path, data=json.dumps(body).encode('utf-8'),
+                                     headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+@atexit.register
+def _unload_used():
+    for m in sorted(_USED):
+        unload(m)
+    _USED.clear()
+
+
+def _hook_console_close():
+    """Windows：按 ✕ 關命令列視窗、登出、關機時不會觸發 atexit，另外向系統註冊處理函式，先卸載再讓系統結束程序。"""
+    if sys.platform != 'win32':
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        HANDLER = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+
+        def handler(event):
+            if event in (2, 5, 6):      # CTRL_CLOSE_EVENT、CTRL_LOGOFF_EVENT、CTRL_SHUTDOWN_EVENT
+                _unload_used()
+            return False                # 交回系統照常處理（Ctrl+C 仍由 Python 變成 KeyboardInterrupt）
+
+        global _CONSOLE_HANDLER         # 留住參照，否則會被回收
+        _CONSOLE_HANDLER = HANDLER(handler)
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(_CONSOLE_HANDLER, True)
+    except Exception:
+        pass
+
+
+_hook_console_close()
 
 
 def slug(model):
@@ -67,7 +134,8 @@ def doc_text(model, title, section, text):
 # ---------- Ollama ----------
 def embed(model, texts, timeout=300):
     """回傳 L2 正規化後的 float32 陣列（len(texts) × dim）"""
-    body = json.dumps({'model': model, 'input': texts, 'truncate': True,
+    _USED.add(model)
+    body = json.dumps({'model': model, 'input': texts, 'truncate': True, 'keep_alive': keep_alive(),
                        'options': {'num_ctx': NUM_CTX}}).encode('utf-8')
     req = urllib.request.Request(ollama_url() + '/api/embed', data=body,
                                  headers={'Content-Type': 'application/json'})

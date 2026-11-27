@@ -88,6 +88,8 @@ poppler（`pdfinfo`、`pdftotext`）可有可無：有就優先用，沒有就�
 2. 在 `config.json` 的 `embed_models` 填模型名稱，第一個是預設（範本見 `config.example.json`）。Ollama 不在本機時，用環境變數 `OLLAMA_HOST` 指定位址。
 3. 跑 `maintain.bat` 或 `python update.py`：索引完會自動補算缺的向量（只算新文件）；`--no-vector` 可跳過，`--minutes` 時間到會先停、下次接著算。
 
+模型閒置 `embed_keep_alive`（預設 5 分鐘）後由 Ollama 卸載；程式結束時（跑完、在 `maintain.bat` 按 Ctrl+C、按 ✕ 關視窗）會主動卸載，釋放顯示卡記憶體。被 `taskkill /F` 或當機時就等時間到期。
+
 向量存在 `data/derived/vectors/`，整個資料夾可以刪掉重建。設計與評估見 `guide/rules/R05_encoder-vector-hybrid.md`、`R07_evaluation.md`。
 
 ## 已知限制

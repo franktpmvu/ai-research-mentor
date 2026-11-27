@@ -11,5 +11,7 @@
   "embed_models": [
     "qwen3-embedding:0.6b"
   ],
-  "_embed_說明": "選用：向量 encoder（RAG）用的 Ollama embedding 模型，第一個是 semantic_search 的預設。需要先 ollama pull；沒開 Ollama 時 update.py 會略過向量"
+  "_embed_說明": "選用：向量 encoder（RAG）用的 Ollama embedding 模型，第一個是 semantic_search 的預設。需要先 ollama pull；沒開 Ollama 時 update.py 會略過向量",
+  "embed_keep_alive": "5m",
+  "_keep_alive_說明": "選用：模型閒置多久後由 Ollama 卸載、釋放顯示卡記憶體（例如 \"5m\"、\"30s\"）。程式正常結束（含 Ctrl+C、關視窗）時會主動卸載；被強制結束時靠這個時間到期。不接受負數（永久保留）"
 }
