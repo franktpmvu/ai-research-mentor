@@ -22,6 +22,10 @@ python3 mentor.py push_log --papers "...同上..."
 - 每篇 main 的 KG 狀態不是 LOCKED／UNKNOWN（`knowledge_graph.md`）。
 - 每篇有出處網址且已核實；main 另驗標題（`refcheck.md`）。
 
+## 通過後的自動動作
+- `--dry`：多印一行「入庫計畫：可抓全文 N 篇、只有書目 M 篇」，不下載。
+- 正式驗收 exit 0：自動把有全文的論文下載進 paper-kb、寫入來源標記，接著要跑 `kb_ingest`（`paper_kb.md`）。入庫出錯不影響推播結果。
+
 ## 驗收標準
 - `--dry` exit 0 才能呈現給使用者；未過就換掉問題論文或補缺軌再預檢。
 - 正式 `push_log` exit 0，當天紀錄 ok=True。

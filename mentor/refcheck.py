@@ -17,7 +17,7 @@
   python3 refcheck.py text <檔案>            檢查文字裡的【補強文獻】段（格式見下）
   python3 refcheck.py manual --title "..." --seen-title "..." --evidence <網址> [--authors] [--year] [--note]
   python3 refcheck.py audit_xlsx [--rows 2-80]  掃 論文閱讀.xlsx 全部列，列出未核實／標題不符
-  python3 refcheck.py ledger [--bad]          看登記簿
+  python3 refcheck.py ledger                  看登記簿（只存核實通過的書目）
 
 【補強文獻】格式（paper_xlsx 會強制檢查）：每條一行或用「；」分隔，每條都要有
   「正式英文標題 + 識別碼」，識別碼是 [arXiv:2010.03759]、[doi:10.xxx/yyy] 或 [url:https://...] 其中之一。
@@ -149,7 +149,9 @@ def _arxiv_query(params):
             _last_call[0] = time.time()
             if attempt == 2:
                 raise RuntimeError(f"arXiv API 連不上：{ex}")
-            time.sleep(4)
+            # 429（太頻繁）/503（忙碌）要等久一點，否則三次重試都會撞同一個限流窗口
+            code = getattr(ex, "code", None)
+            time.sleep(20 * (attempt + 1) if code in (429, 503) else 4)
     root = ET.fromstring(data)
     out = []
     for e in root.findall(ATOM + "entry"):

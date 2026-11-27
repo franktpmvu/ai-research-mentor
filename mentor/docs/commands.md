@@ -25,7 +25,10 @@
 | 指令 | 用途 | 細則 |
 |---|---|---|
 | `python3 refcheck.py check\|manual\|audit_xlsx\|ledger ...` | 文獻核實 | `refcheck.md` |
-| `kb_search ".." [--k 5]` / `kb_read <id> [--pages ..] [--section ..]` / `kb_queue --url ..` | paper-kb | `paper_kb.md` |
+| `kb_search ".." [--k 5]` / `kb_read <id> [--pages ..] [--section ..]` | 查 paper-kb 原文 | `paper_kb.md` |
+| `kb_ingest [--minutes 1.5]` / `kb_status` | 推播後入庫（解析＋索引）／看入庫狀態 | `paper_kb.md` |
+| `kb_add --pdf .. --title ".." [--url ..]` | 人工入口：核實後收 PDF | `paper_kb.md` |
+| `kb_queue --url ..` | （低階）只排佇列給 Windows maintain.bat | `paper_kb.md` |
 
 ## 互動與評估
 | 指令 | 用途 | 細則 |

@@ -10,7 +10,7 @@
 - 弱項：「語意相似」不等於「原文有寫」，所以結果一定附原文段落，交給 AI 讀原文確認。
 
 ## 目前做法（`src/paper_kb/encoders/vector.py`）
-- **embedding**：Ollama（Windows 主機，GTX 1070 8GB）。模型清單在 `config.json` 的 `embed_models`，目前是 `qwen3-embedding:0.6b`、`qwen3-embedding:4b`；第一個是 `semantic_search` 的預設。Ollama 位址用環境變數 `OLLAMA_HOST`（預設 `http://localhost:11434`）。`num_ctx=2048`（段落短，省顯示卡記憶體）。
+- **embedding**：Ollama（Windows 主機，GTX 1070 8GB）。模型清單在 `config.json` 的 `embed_models`，目前是 `qwen3-embedding:4b`、`qwen3-embedding:0.6b`；第一個（4b）是 `semantic_search` 的預設模型，搭配預設的 hybrid 模式（依 R07 正式評估：混合＋4b 在各種問句下都是第一或差距 0.02 以內）。Ollama 位址用環境變數 `OLLAMA_HOST`（預設 `http://localhost:11434`）。`num_ctx=2048`（段落短，省顯示卡記憶體）。
 - **輸入**：FTS5 索引裡的段落，跳過 `kind=reference`；切段單位就是 `para_id`，不另外切塊。送進模型的文字是「論文標題＋章節＋段落」（`EMBED_VERSION = 'title-section-text/v1'`）；查詢加上各模型官方建議的指令前綴（Qwen3：`Instruct: … Query:`；EmbeddingGemma：`task: search result | query:`）。
 - **存放**：`data/derived/vectors/<模型>/<doc_id>.npy`（float16、已正規化）＋`<doc_id>.json`（模型、版本、段落數、para_id 清單）。模型、版本、段落數或標題不同就重算（標題會送進模型）；索引裡已刪除的文件會一併刪掉。整個資料夾可以刪掉重建。
 - **輸出**：和全文搜尋同格式的 `[{para_id, doc_id, title, page, section, kind, snippet, score, match}]`；原文由 FTS5 的 `paras` 表用 rowid 取回（para_id 欄位沒有索引，逐筆查會掃整張表）。

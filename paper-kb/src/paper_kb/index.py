@@ -114,10 +114,21 @@ def upsert(db, meta, parsed, font_title=''):
 _OPS = re.compile(r'"|\b(AND|OR|NOT|NEAR)\b|\*')
 
 
+_HYPHEN = re.compile(r'(?<![\w"])(\w+(?:-\w+)+)(\*?)')
+
+
+def _quote_hyphens(q):
+    """FTS5 語法裡沒加引號的連字號詞（non-local）會被當成「欄位 non 減去 local」而報錯：在引號外自動加引號。"""
+    parts = q.split('"')
+    for i in range(0, len(parts), 2):          # 偶數位置＝引號外
+        parts[i] = _HYPHEN.sub(lambda m: '"' + m.group(1) + '"' + m.group(2), parts[i])
+    return '"'.join(parts)
+
+
 def _fts_query(q, mode):
     """一般文字 → FTS5 查詢。使用者若已寫 FTS5 語法（引號、AND/OR/NEAR、*）就原樣使用。"""
     if _OPS.search(q):
-        return q
+        return _quote_hyphens(q)
     terms = [t for t in re.findall(r'[\w\-]+', q) if len(t) > 1 or t.isdigit()]
     terms = ['"' + t.replace('"', '') + '"' for t in terms]
     return (' AND ' if mode == 'and' else ' OR ').join(terms)

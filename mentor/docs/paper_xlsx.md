@@ -7,7 +7,7 @@
 ## 什麼時候用
 - done 收尾，且當次**真的有討論某篇論文**（有 `review`／`journal_add`）→ 每篇一次。
 - 只有 `light_checkin` 的日子不寫。
-- 順序：`journal_add` 之後、`sheet_sync` 之前（`done_closing.md`）。
+- 順序：獨立評判（反討好）之後、`sheet_sync` 之前（`done_closing.md`）。「判定」欄讀 learner 的當下值，故須待獨立評判修正 depth／判定後再寫，確保 xlsx／sheet 與 learner 一致。
 
 ## 欄位規則
 | 欄 | 內容 | 規則 |

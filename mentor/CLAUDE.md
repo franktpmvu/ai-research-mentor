@@ -21,7 +21,7 @@
 ## 2. 主研究軌推播的各個環節
 | 要做的事 | 細則 |
 |---|---|
-| 每日推播總流程（daily_brief → 搜尋 → 預檢 → 呈現 → 驗收 → 收尾） | `docs/daily_push.md` |
+| 每日推播總流程（daily_brief → 搜尋 → 預檢 → 呈現 → 驗收 → 入庫 → 收尾） | `docs/daily_push.md` |
 | 選片硬規則（不重複／多樣／廣跨域／拒 survey／重影響力） | `docs/paper_selection.md` |
 | 主領域先修守門（知識圖譜 kg） | `docs/knowledge_graph.md` |
 | 跨域鏡子軌 | `docs/xdomain_mirror.md` |
@@ -31,7 +31,7 @@
 | 推播驗收 push_log（含 --dry 預檢） | `docs/push_log.md` |
 | 導師記憶（mem_add＋rubric、層級記憶、mem_consolidate） | `docs/mentor_memory.md` |
 | 文獻強制核實 refcheck（任何文獻講出口前） | `docs/refcheck.md` |
-| 用 paper-kb 核對論文原文 | `docs/paper_kb.md` |
+| paper-kb 入庫（推播後 kb_ingest、人工 kb_add）與核對論文原文 | `docs/paper_kb.md` |
 
 ## 3. 和使用者互動、評估
 | 要做的事 | 細則 |
@@ -80,4 +80,4 @@
 ## 細則的寫法約定
 - 細則只寫「現在怎麼做」，不寫日期、不寫「使用者曾反饋…」；這些寫進 `changelog/<同名>.md`。
 - 改細則時：先改細則、再在對應 changelog 最上方加一筆，兩邊同步到本機與雲端 Project。詳見 `changelog/README.md`。
-- 系統程式：`mentor.py`、`nutrition.py`、`paperlog.py`、`refcheck.py`、`sheetsync.py`、`review_mode.py`。所有狀態存在本資料夾固定檔案，不要寫進暫存 outputs。bash 路徑：`$HOME/mnt/<專案資料夾>`（host 路徑記在 `profile.md`）。
+- 系統程式：`mentor.py`、`nutrition.py`、`paperlog.py`、`refcheck.py`、`kbingest.py`、`sheetsync.py`、`review_mode.py`。所有狀態存在本資料夾固定檔案，不要寫進暫存 outputs。bash 路徑：`$HOME/mnt/<專案資料夾>`（host 路徑記在 `profile.md`）。

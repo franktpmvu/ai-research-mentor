@@ -41,15 +41,17 @@
    ```
    - `rel`：0＝不相關、1＝部分相關、2＝直接回答。
    - 先用地端 LLM 預標：`python eval/llm_label.py [--sample 50] [--model qwen3:8b]`（Ollama；temperature 0、JSON 輸出；給模型看中英文語意問句、原句、段落出處與原文；可中斷續標）。`by` 記成 `llm:<模型>`，附一句理由。
-   - **證據檢查**：給 1、2 分時模型必須從段落原文複製一句當 `evidence`，程式檢查這句真的在段落裡，不在就降為 0 分（原分數留在 `llm_rel`），擋掉「問題裡有的詞就以為段落裡也有」的錯誤。
+   - **嚴格版**（`--strict --out eval/qrels_strict.jsonl`）：給 1、2 分要附段落原文一句當 `evidence`，程式檢查真的在段落裡，不在就降為 0；整體比較保守。不當主標註，用來做**穩健性檢查**：用兩份標註各算一次指標，encoder 的排名不變，結論才算可靠。
    - 再抽查：先用 `--sample` 試標一小批，由 Claude（或使用者）獨立標同一批，算一致率；一致率夠高才標全部，抽查改過的那筆把 `by` 改成 `claude` 或 `user`。
+   - **抽查者要看完整段落**，不可截斷（曾因只看前 420 字而誤標）。
 4. **沒有答案的題目**：候選池全部是 0 的題目，在 `questions.jsonl` 加上 `"answerable": false`。
-5. **跑評估**：`python eval/run_eval.py`（全文＋`config.json` 所有 embed_models 的向量與混合；`--models a,b` 指定模型；`--no-vector` 只跑全文），直接呼叫 encoder，不經過 AI。
+5. **正式評估**：`python eval/score_pool.py [--qrels 檔案 --tag 名稱]`，直接用候選池裡記錄的各組合前 k 名＋qrels 計分，不用重跑 encoder 或 Ollama；結果寫到 `eval/results/YYMMDD_pool_<tag>.md`。
+6. **代理評估**：`python eval/run_eval.py`（全文＋`config.json` 所有 embed_models 的向量與混合；`--models a,b` 指定模型；`--no-vector` 只跑全文），直接呼叫 encoder，不經過 AI。
    - 還沒有 qrels 時，跑的是**代理評估**：以 `context_doc_id` 為唯一正確文件，只算任務 A 文件層級（Hit@5、Hit@10、MRR@10），結果寫到 `eval/results/YYMMDD_proxy_taskA.md`。
    - 有答案的題目：nDCG@10、Recall@10、MRR（文件層級和段落層級都算）。
    - 沒有答案的題目：最高分結果的分數分布，用來設定「找不到」的門檻。
-6. **加入新的 encoder 時**：它搜到、但還沒標過的段落要先補標，再比較分數（否則對新 encoder 不公平）。
-7. 每次執行的結果寫成 `eval/results/YYMMDD_<encoder>.md`：日期、`index_version`、各管線版本、指標、表現最差的題目清單。
+7. **加入新的 encoder 時**：它搜到、但還沒標過的段落要先補標，再比較分數（否則對新 encoder 不公平）。
+8. 每次執行的結果寫成 `eval/results/YYMMDD_<encoder>.md`：日期、`index_version`、各管線版本、指標、表現最差的題目清單。
 
 ## 驗收標準
 - 每個數字都查得到出處：結果檔名＋index_version＋管線版本。
@@ -58,7 +60,7 @@
 
 ## 存放位置
 - 題目：`eval/questions_raw.jsonl`（全部原句）、`eval/questions.jsonl`（篩選後）；標註：`eval/qrels.jsonl`（含個人內容，不上傳公開 repo）
-- 程式：`eval/run_eval.py`、`eval/build_pool.py`、`eval/llm_label.py`
+- 程式：`eval/run_eval.py`（代理）、`eval/build_pool.py`、`eval/llm_label.py`、`eval/score_pool.py`（正式）
 - 結果：`eval/results/`
 
 ## 目前狀態（2026-11-19）
@@ -74,5 +76,17 @@
   | 英文語意 | 42 | 50 | 49 | 49 |
 - 失敗分析：Nash 1950 是掃描檔（已 OCR 補上，全文英文語意問句排第 1）；7 份文件標題抓錯（已用 title_overrides 修正）；q158／q159／q161 是一般概念題，答案不一定在當時那篇；其餘多半是其他論文也相關（代理指標的限制）。
 - 候選池：2,430 段（depth 5）。
-- 試標 v1（qwen3:8b，50 筆，沒有證據檢查）vs Claude 獨立標註（`eval/qrels_claude_trial.jsonl`）：完全一致 40/50、相關與否一致 42/50、kappa 0.55。8b 的主要錯誤是把問題裡的詞當成段落裡有（例如段落沒提 LoRA 卻說有）→ 加上證據檢查。
-- 下一步：用證據檢查版重標同一批 50 筆（`--out eval/qrels_trial_v2.jsonl`）→ 再比一致率 → 決定是否標全部 2,430 段。
+- 試標（qwen3:8b，同一批 50 筆）vs Claude 獨立標註（`eval/qrels_claude_trial.jsonl`，已更正 1 筆截斷誤標）：預設版 41/50 完全一致；嚴格版 37/50（多判 0 分，證據檢查降分 0 筆）。分歧集中在 0／1 分界（「部分相關」本來就模糊）；明確錯誤只有把 FFN 演算法當成 softmax 分塊、給分偏高各一筆。
+- 2,430 段已由 qwen3:8b 標完（0 分 1,707、1 分 590、2 分 133）。
+- **正式評估**（`eval/results/261119_pool_main.md`，段落層級 nDCG@5；任務 A 61 題、任務 B 55 題）：
+  | 問句 | 全文 | 向量 0.6b | 向量 4b | 混合 0.6b | 混合 4b |
+  |---|---|---|---|---|---|
+  | A 原句 | 0.040 | 0.124 | **0.277** | 0.138 | 0.259 |
+  | A 中文語意 | 0.010 | 0.195 | **0.361** | 0.188 | 0.346 |
+  | A 英文語意 | 0.443 | 0.320 | 0.351 | 0.434 | **0.507** |
+  | B 原句 | 0.065 | 0.221 | **0.379** | 0.253 | 0.365 |
+  | B 中文語意 | 0.092 | 0.320 | 0.447 | 0.372 | **0.461** |
+  | B 英文語意 | 0.530 | 0.395 | 0.421 | 0.502 | **0.553** |
+  - 全文在英文問句找段落比純向量準（真實來源）；中文與口語原句只能靠向量（語意比對）→ 混合 4b 在所有情況都最穩 → 設為 `semantic_search` 預設（R05、R06）。
+  - 代理評估「混合沒有比較好」的結論被推翻：代理只看文件層級，看不到段落準度。
+- 但書：標註來自 qwen3:8b（可能偏好用字重疊，對全文略有利）；待用 `--strict` 重標做穩健性檢查（約 3～4 小時）。

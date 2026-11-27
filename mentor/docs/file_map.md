@@ -19,6 +19,7 @@
 | `profile.md` | 個人設定：背景、偏好、路徑、Google Sheet ID。**不上傳 GitHub**；沒有就讀 `profile.example.md` |
 | `archive/` | 改版前備份、xlsx 輪替備份 |
 | `reviews/` | 稽核報告等一次性文件 |
+| `digests/` | 遺留：2026-10 的每日摘要，程式不再寫入（不上傳公開 repo） |
 
 ## 程式
 | 檔案 | 用途 |
@@ -27,6 +28,7 @@
 | `nutrition.py` | 營養軌 |
 | `paperlog.py` | `paper_xlsx` 的實作 |
 | `refcheck.py` | 文獻核實 |
+| `kbingest.py` | 核實通過即入庫 paper-kb（`kb_ingest`／`kb_add`／`kb_status`） |
 | `sheetsync.py` | 匯出 xlsx 列給 Google Sheet |
 | `review_mode.py` | 概念複習＋KYC（經 `mentor.py review_mode` 分派） |
 
@@ -45,6 +47,7 @@
 | `concepts.json` | 概念節點 | 語意概念、來源論文、先修概念、作答歷史 | 否 |
 | `kyc.json` | 學習者畫像觀察 | 思考模式、興趣訊號 | 否 |
 | `ref_ledger.json` | 文獻核實登記簿 | 公開書目資料 | 否 |
+| `kb_tags.json` | paper-kb 入庫狀態 | 每篇的來源軌、入庫狀態、doc_id（不上傳公開 repo） | 否 |
 | `論文閱讀.xlsx` | 閱讀紀錄主檔 | A–M 欄 | 否 |
 | `paper_xlsx_pending.json` | 佇列 | Excel 開著時暫存 | 寫入後自動清 |
 | `nutrition_roadmap.json`／`nutrition_log.json` | 營養軌 | 藍圖／紀錄 | 否 |

@@ -68,7 +68,10 @@ Commands:
   ── 論文知識庫 paper-kb 整合（2026-11-11；沒裝 paper-kb 時這些指令只提示、不報錯）──
   kb_search "<英文關鍵字>" [--k 5]          在你讀過/收藏的論文全文裡搜尋（附頁碼、para_id）
   kb_read <doc_id|arXiv編號> [--pages 3,4] [--section Method]   讀原文段落（核實機制用）
-  kb_queue --url <論文網址>                 排進 paper-kb 下載佇列（下次 paper-kb 維護時下載、解析、索引）
+  kb_ingest [--minutes 1.5]                 解析＋索引已下載的全文（push_log 正式驗收後會自動下載；可重跑到待解析 0）
+  kb_add --pdf <檔案> --title "正式標題" [--url ..]   人工入口：先核實，再把 PDF 放進 paper-kb
+  kb_status                                 入庫狀態（已入庫／待解析／只有書目／下載失敗）
+  kb_queue --url <論文網址>                 （低階）只排進 paper-kb 佇列，留給 Windows maintain.bat 下載
 """
 
 import json, sys, os, random
@@ -2170,8 +2173,23 @@ def kb_search(argv):
     print("─" * 54)
     if not rows:
         print("  沒有命中（只比對關鍵字：請用論文裡會出現的英文字）")
+    # 2026-11-20 來源標記：只顯示、不過濾（main/xdomain/finance/wild/manual；其餘依 paper-kb 的 source）
+    try:
+        import kbingest as _kbg
+        _lab = _kbg.labels()
+    except Exception:
+        _lab = {}
+    _src = {}
+    try:
+        _ids_ = list({r['doc_id'] for r in rows})
+        if _ids_:
+            for _d, _s in db.execute("SELECT doc_id, source FROM docs WHERE doc_id IN (%s)" % ",".join("?" * len(_ids_)), _ids_):
+                _src[_d] = {"collection": "zotero", "corpus": "refs"}.get(_s, _s or "?")
+    except Exception:
+        pass
     for r in rows:
-        print(f"  • {r['title'][:60]}  [doc_id={r['doc_id']}] p.{r['page']}  {r['section'][:30]}")
+        _tag, _vt = _lab.get(r['doc_id'], (_src.get(r['doc_id'], "?"), ""))
+        print(f"  • [{_tag}] {(_vt or r['title'])[:60]}  [doc_id={r['doc_id']}] p.{r['page']}  {r['section'][:30]}")
         print(f"    {r['snippet'][:160]}")
         print(f"    para_id={r['para_id']}")
     print("─" * 54)
@@ -2188,7 +2206,7 @@ def kb_read(argv):
     kbi, db = h
     r = db.execute("SELECT doc_id, title FROM docs WHERE doc_id = ? OR arxiv = ? OR doi = ?", (doc, doc, doc)).fetchone()
     if not r:
-        print(f"  paper-kb 裡沒有 {doc}（可先 kb_search 找 doc_id，或 kb_queue 排進下載佇列）"); return
+        print(f"  paper-kb 裡沒有 {doc}（可先 kb_search 找 doc_id；新推播的論文要先跑 kb_ingest；手上有 PDF 用 kb_add）"); return
     paras = kbi.get_paras(db, r[0], pages=pages, section=section)
     print(f"\n📄 {r[1]}  [doc_id={r[0]}]")
     if not pages and not section:
@@ -2630,6 +2648,16 @@ def push_log(flags):
         sys.exit(3)
     print(f"  ✅ 組成達標；main 全數通過 KG 守門；跨域/金融皆有 anchor；wild 3 篇（輕量制）。"
           + ("  可安心呈現。" if dry else ""))
+    # ⑦ 核實通過即入庫（2026-11-20）：正式驗收後下載全文進 paper-kb；抓不到全文的只留書目登記。不讀內容、不耗模型 token。
+    try:
+        import kbingest as _kbg
+        if dry:
+            _n_full = sum(1 for p in papers if _kbg._pdf_source(*(_kbg._ids(p.get("url") or "")[:1]), p.get("url") or ""))
+            print(f"  📚 入庫計畫：可抓全文 {_n_full} 篇、只有書目 {len(papers) - _n_full} 篇（正式 push_log 後自動下載）")
+        else:
+            _kbg.stage(papers, day)
+    except Exception as _e:
+        print(f"  （入庫步驟出錯，不影響推播：{_e}）")
 
 
 # ── streak / 超輕量模式（2026-08-05；2026-08-06 移除節流概念 + light_checkin 改為不可破壞性打卡）
@@ -3349,6 +3377,11 @@ def main():
     elif cmd == "kb_search":       kb_search(sys.argv[2:])
     elif cmd == "kb_read":         kb_read(sys.argv[2:])
     elif cmd == "kb_queue":        kb_queue(_parse_flags(sys.argv[2:]))
+    elif cmd == "kb_ingest":
+        import kbingest; _a = sys.argv[2:]
+        kbingest.ingest(float(_a[_a.index("--minutes") + 1]) if "--minutes" in _a else 1.5)
+    elif cmd == "kb_add":          import kbingest; kbingest.kb_add(_parse_flags(sys.argv[2:]))
+    elif cmd == "kb_status":       import kbingest; kbingest.status()
     else:
         print(f"未知指令: {cmd}"); print(__doc__)
 
@@ -3361,4 +3394,5 @@ if __name__ == "__main__":
 # rev: 2026-11-11b embedded-recall(recall_related), no standalone quiz
 # rev: 2026-11-11 spaced-recall + skill_map(0-5) + recall-confirmed promotion
 # rev: 2026-11-18 review_mode dispatch (concept-level review + KYC)
+# rev: 2026-11-20 verified-then-ingest (kbingest.py: push_log stage / kb_ingest / kb_add / kb_status; kb_search shows source tags)
 # EOF-SENTINEL: mentor.py 完整結尾（integrity 驗此標記；此行必須在檔案最後）

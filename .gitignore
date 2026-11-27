@@ -42,3 +42,6 @@ paper-kb/HANDOFF_*.md
 __pycache__/
 *.pyc
 .DS_Store
+
+# kb 入庫標記（個人閱讀紀錄）
+mentor/kb_tags.json

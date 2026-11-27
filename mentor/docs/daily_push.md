@@ -31,12 +31,14 @@
 6. **寫回導師記憶**：main／xdomain／finance 每篇 `mem_add`（含 rubric、--pid），見 `mentor_memory.md`；wild 不寫。
 7. **呈現前預檢**：`push_log --papers "..." --dry`，見 `push_log.md`。未過就換片／補軌，通過才進下一步。
 8. **呈現給使用者**：格式見 `presentation.md`。推播本身不放考題。
-9. **正式驗收**：`push_log --papers "..."`（不帶 --dry）。
-10. **收尾**：`python3 mentor.py mem_consolidate` → `python3 mentor.py learner_state` → `python3 mentor.py snapshot`。
-11. **使用者之後回覆 done** → 依 `done_closing.md`。
+9. **正式驗收**：`push_log --papers "..."`（不帶 --dry）。通過後程式自動把有全文的論文下載進 paper-kb。
+10. **入庫**：`python3 mentor.py kb_ingest`，重跑到「待解析 0 篇」，見 `paper_kb.md`。
+11. **收尾**：`python3 mentor.py mem_consolidate` → `python3 mentor.py learner_state` → `python3 mentor.py snapshot`。
+12. **使用者之後回覆 done** → 依 `done_closing.md`。
 
 ## 驗收標準
 - `push_log`（非 dry）exit 0，且當天 push_log 有一筆 ok=True 的紀錄。
+- `kb_ingest` 最後顯示「待解析 0 篇」（沒有 paper-kb 時略過）。
 - 使用者看到的每一篇都通過了 `--dry` 預檢（不會看到 LOCKED 論文或未核實文獻）。
 - 每天至少出現 1 個使用者記憶裡沒出現過的新概念關鍵詞。
 

@@ -199,7 +199,7 @@ def health():
 
 # ---------------- Claude Desktop ----------------
 def claude_config_paths():
-    """Claude Desktop 設定檔可能的位置（一般安裝版、Microsoft Store 版）。回傳 (已存在的, 預設位置)"""
+    """Claude Desktop 設定檔可能的位置（一般安裝版、Microsoft Store 版的兩個位置）。回傳 (已存在的, 預設位置)"""
     import glob
     sysname = platform.system()
     if sysname == 'Windows':
@@ -207,6 +207,7 @@ def claude_config_paths():
         dirs = [os.path.join(os.environ.get('APPDATA', ''), 'Claude')]
         dirs += glob.glob(os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Packages', '*Claude*',
                                        'LocalCache', 'Roaming', 'Claude'))
+        dirs += glob.glob(os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Claude-Data', 'claude_*'))   # Store 版目前實際在用的位置
     elif sysname == 'Darwin':
         default = os.path.expanduser('~/Library/Application Support/Claude/claude_desktop_config.json')
         dirs = [os.path.dirname(default)]

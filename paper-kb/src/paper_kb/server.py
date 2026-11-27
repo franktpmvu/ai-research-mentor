@@ -98,12 +98,12 @@ def search(query: str, k: int = 10, include_references: bool = False,
 
 
 @mcp.tool()
-def semantic_search(query: str, k: int = 10, mode: str = 'vector', model: str | None = None,
+def semantic_search(query: str, k: int = 10, mode: str = 'hybrid', model: str | None = None,
                     source: str | None = None, doc_ids: list[str] | None = None) -> str:
     """語意搜尋（向量 RAG，Ollama embedding）：用詞不同、中文問句、只記得概念時用。回傳格式和 search 相同。
 
     - query：可以用中文或英文的完整問句（例如「擴散模型怎麼做到少步生成？」）。
-    - mode："vector"＝只用向量；"hybrid"＝全文 BM25 與向量用 RRF 合併（每筆標示來源）。
+    - mode："hybrid"（預設）＝全文 BM25 與向量用 RRF 合併，每筆標示來源；評估中各種問句都最穩。"vector"＝只用向量。
     - model：embedding 模型（預設 config.json 的 embed_models 第一個）。
     - source、doc_ids：同 search。已經知道在講哪篇論文時，帶 doc_ids 只在那篇裡找段落。
     語意相近不等於原文有寫：要確認內容請用 get_document／get_paragraphs 讀原文，回答時附 para_id 與頁碼。
