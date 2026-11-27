@@ -37,9 +37,9 @@
    - 用 `findstr paper-kb "<設定檔路徑>"` 檢查，或跑 `maintain.bat --check`（健康檢查會逐份列出是否已設定 paper-kb）。找不到就手動補（第 3 步）。
 3. **手動補進實際在用的設定檔**（只在 Desktop 又換了新位置、install-claude 沒寫到時才需要）：Desktop 保持結束狀態，跑：
    ```
-   python -c "import json,shutil,os,time; A=os.environ['APPDATA']; L=os.environ['LOCALAPPDATA']; src=json.load(open(A+r'\Claude\claude_desktop_config.json',encoding='utf-8')); p=L+r'\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json'; shutil.copy(p,p+'.bak_'+str(int(time.time()))); d=json.load(open(p,encoding='utf-8')); d.setdefault('mcpServers',{})['paper-kb']=src['mcpServers']['paper-kb']; json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2); print('OK', d['mcpServers'])"
+   python -c "import json,shutil,os,time; A=os.environ['APPDATA']; L=os.environ['LOCALAPPDATA']; src=json.load(open(A+r'\Claude\claude_desktop_config.json',encoding='utf-8')); p=L+r'\Claude-Data\claude_<id>\claude_desktop_config.json'; shutil.copy(p,p+'.bak_'+str(int(time.time()))); d=json.load(open(p,encoding='utf-8')); d.setdefault('mcpServers',{})['paper-kb']=src['mcpServers']['paper-kb']; json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2); print('OK', d['mcpServers'])"
    ```
-   （`claude_pzs8sxrjxfjjc` 換成第 2 步列出的實際資料夾名。）
+   （`claude_<id>` 換成第 2 步列出的實際資料夾名。）
 4. **重開 Claude Desktop**，並開著 Ollama（`semantic_search` 需要；`search` 不需要）。
 5. **在新對話確認**：工具清單出現 `paper-kb` 的 6 個工具（雲端對話裡名稱是 `mcp__remote-devices__paper-kb__*`），隨便搜一個詞成功即可。
 
@@ -67,4 +67,4 @@
 
 ## 存放位置
 - server：`src/paper_kb/server.py`；命令列 client：`kb.py`
-- Claude Desktop 設定：三個可能位置見上方表格；這台實際在用的是 `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`
+- Claude Desktop 設定：三個可能位置見上方表格；這台實際在用的是 `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`

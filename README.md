@@ -8,7 +8,7 @@ It pairs with a local paper knowledge base, so the mentor can check the original
 | Folder | What it is | Requirements |
 |---|---|---|
 | [`mentor/`](mentor/) | The mentor: daily paper push, in-depth evaluation, knowledge-graph prerequisite gating, memory system, skill map, and a small nutrition track | Python 3.10+ (no packages needed; `openpyxl` only for the Excel reading log) |
-| [`paper-kb/`](paper-kb/) | Paper knowledge base: PDFs → full-text index with page numbers, served to any AI through an MCP server | Python 3.11+, `pip install -r requirements.txt` |
+| [`paper-kb/`](paper-kb/) | Paper knowledge base: PDFs → paragraph index with page numbers; keyword (BM25), semantic (vector) and hybrid search, served to any AI through an MCP server (6 tools) | Python 3.11+, `pip install -r requirements.txt`; [Ollama](https://ollama.com) only for semantic search |
 
 Each works on its own. When they sit side by side, they connect automatically (see [Integration](#integration)).
 
@@ -55,19 +55,29 @@ LLMs can misremember titles or invent papers. `mentor/refcheck.py` checks every 
 
 Copy the templates and edit: `cp mentor/profile.example.md mentor/profile.md`, `cp paper-kb/config.example.json paper-kb/config.json`.
 
+## Search modes (paper-kb)
+
+| Encoder | Strength | MCP tool |
+|---|---|---|
+| Full text (SQLite FTS5 / BM25) | Exact source: every hit contains the words you searched | `search` |
+| Vector (Ollama `qwen3-embedding`) | Semantic and fuzzy matching, including Chinese questions against English papers | `semantic_search` (`mode=vector`) |
+| Hybrid (RRF of both) | Default for `semantic_search`; best overall in the project's own evaluation | `semantic_search` (`mode=hybrid`) |
+
+Every result comes back as the original paragraph with its `para_id` and page number, so the AI can read the source instead of trusting the match. The other MCP tools are `get_document`, `get_paragraphs`, `get_citations`, and `list_documents`. Without Ollama, keyword search keeps working and `semantic_search` returns a clear error. Details: [`paper-kb/guide/rules/`](paper-kb/guide/rules/) (R04–R07).
+
 ## Integration
 
 Active automatically when both folders sit side by side.
 
 - **Check the original text before explaining**: the mentor uses `kb_search` / `kb_read` to read the paper-kb index directly (no MCP needed) and cites page numbers.
-- **Papers you finish go into the knowledge base**: at "done", `kb_queue --url ...` adds the paper's URL to `paper-kb/input_raw/url_queue.txt`; paper-kb downloads, parses, and indexes it on its next maintenance run.
+- **Verified papers go into the knowledge base**: once a daily push passes reference verification, `mentor/kbingest.py` downloads each paper's full text into paper-kb's inbox; `mentor.py kb_ingest` then parses and indexes it (keyword search works right away; vectors are filled in on the next `maintain.bat` run). Papers without a downloadable full text stay as bibliography entries only. Add your own PDFs with `kb_add` (verified first); check progress with `kb_status`.
 - If paper-kb lives elsewhere, point to it with the `PAPER_KB_ROOT` environment variable. If it can't be found, these steps are skipped and the mentor keeps working.
 
 Details: [`mentor/docs/paper_kb.md`](mentor/docs/paper_kb.md).
 
 ## What isn't uploaded
 
-Your learning records (`state.json`, `learner.json`, `journal/`, `memory/`, …), personal settings, paper PDFs, and the index are all in `.gitignore`. The repo contains only code, rule documents, and templates.
+Your learning records (`state.json`, `learner.json`, `journal/`, `memory/`, `kb_tags.json`, …), personal settings, paper PDFs, and the index are all in `.gitignore`. The repo contains only code, rule documents, and templates.
 
 ## Acknowledgements
 

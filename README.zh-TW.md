@@ -8,7 +8,7 @@
 | 資料夾 | 是什麼 | 需要什麼 |
 |---|---|---|
 | [`mentor/`](mentor/) | 導師系統：每日推播、深讀評估、知識圖譜先修守門、記憶系統、技能地圖、營養學小軌 | Python 3.10+（不用裝套件；寫 Excel 紀錄才需要 `openpyxl`） |
-| [`paper-kb/`](paper-kb/) | 論文知識庫：PDF → 帶頁碼的全文索引，提供 MCP server 給任何 AI 用 | Python 3.11+、`pip install -r requirements.txt` |
+| [`paper-kb/`](paper-kb/) | 論文知識庫：PDF → 帶頁碼的段落索引；關鍵字（BM25）、語意（向量）、混合三種搜尋，提供 MCP server（6 個工具）給任何 AI 用 | Python 3.11+、`pip install -r requirements.txt`；語意搜尋才需要 [Ollama](https://ollama.com) |
 
 兩者可以分開用；放在一起時會自動串起來（見下方「整合」）。
 
@@ -53,17 +53,27 @@ LLM 會記錯標題、甚至編出不存在的論文。`mentor/refcheck.py` 用 
 
 複製範本再改：`cp mentor/profile.example.md mentor/profile.md`、`cp paper-kb/config.example.json paper-kb/config.json`。
 
+## 搜尋方式（paper-kb）
+
+| encoder | 強項 | MCP 工具 |
+|---|---|---|
+| 全文（SQLite FTS5／BM25） | 真實來源：命中的字一定在原文裡 | `search` |
+| 向量（Ollama `qwen3-embedding`） | 語意比對、模糊搜尋，中文問句也能找英文段落 | `semantic_search`（`mode=vector`） |
+| 混合（兩者 RRF 合併） | `semantic_search` 預設；本專案評估中整體最好 | `semantic_search`（`mode=hybrid`） |
+
+不論哪種方式，回傳的都是原文段落＋`para_id`＋頁碼，讓 AI 讀原文確認，而不是相信比對結果。其他 MCP 工具：`get_document`、`get_paragraphs`、`get_citations`、`list_documents`。沒有 Ollama 時關鍵字搜尋照常，`semantic_search` 會回清楚的錯誤訊息。細節見 [`paper-kb/guide/rules/`](paper-kb/guide/rules/)（R04–R07）。
+
 ## 整合（兩者放在同一層時自動生效）
 
 - **講機制前先核對原文**：導師用 `kb_search` / `kb_read` 直接讀 paper-kb 的索引（不需要 MCP），講解時附頁碼。
-- **讀完的論文自動收進知識庫**：done 收尾時 `kb_queue --url ...` 把論文網址排進 `paper-kb/input_raw/url_queue.txt`，paper-kb 下次維護時自動下載、解析、索引。
+- **核實過的論文自動收進知識庫**：每日推播通過文獻核實後，`mentor/kbingest.py` 把每篇全文下載到 paper-kb 的 inbox，再由 `mentor.py kb_ingest` 解析＋建索引（關鍵字搜尋馬上能用；向量等下次 `maintain.bat` 補算）。抓不到全文的只留書目。自己的 PDF 用 `kb_add` 加入（同樣先核實）；進度用 `kb_status` 看。
 - paper-kb 不在旁邊時，可用環境變數 `PAPER_KB_ROOT` 指定位置；找不到就自動略過，導師系統照常運作。
 
 細節：[`mentor/docs/paper_kb.md`](mentor/docs/paper_kb.md)。
 
 ## 不上傳的東西
 
-你的學習紀錄（`state.json`、`learner.json`、`journal/`、`memory/`…）、個人設定、論文 PDF 與索引都在 `.gitignore` 裡。repo 只有程式、規則文件和範本。
+你的學習紀錄（`state.json`、`learner.json`、`journal/`、`memory/`、`kb_tags.json`…）、個人設定、論文 PDF 與索引都在 `.gitignore` 裡。repo 只有程式、規則文件和範本。
 
 ## 致謝
 
